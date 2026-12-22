@@ -8,7 +8,8 @@
       "vendor/gems/datacycle-*/app/assets/images/**/*"
     ],
     "watchAdditionalPaths": [
-      "vendor/gems/data-cycle-core/app/assets"
+      "vendor/gems/data-cycle-core/app/assets",
+      "vendor/gems/data-cycle-core/app/assets/**/*"
     ],
     "publicOutputDir": "assets/build",
     "assetsDir": ""

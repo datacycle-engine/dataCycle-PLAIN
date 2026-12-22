@@ -13,16 +13,16 @@
 # what moves is that a single job's peak now carries all of it, and that peak is what
 # JOBS_MAX_MEMORY is set against.
 #
-# The development and test block below keeps default on the shared 3-thread worker, so a fork there
-# does run beside sibling job threads -- the price of one booted Rails on a developer machine rather
-# than four. The importers, which fork per page and so hit it hardest, stay single-threaded in every
-# environment.
+# The development and test block below runs two single-threaded workers, one job at a time each:
+# one for the importers, one for every other queue. A developer machine does not need the
+# throughput, and every further worker or thread is another booted Rails or another job's peak on
+# it. One thread also leaves the default queue's forks without sibling job threads there.
 #
-# content_maintenance shares that worker too, where every deployed section below gives it one of its
-# own. ReadyExecution.claim walks a worker's queues in the order they are listed and subtracts each
-# claim from the limit, so the tier does sit behind cache_invalidation here, the way it sat there on
-# production before it moved -- at a developer's volume it drains regardless, and the alternative is
-# a fourth booted Rails.
+# content_maintenance shares the second worker, where every deployed section below gives it one of
+# its own. ReadyExecution.claim walks a worker's queues in the order they are listed and subtracts
+# each claim from the limit, so the tier does sit behind cache_invalidation here, the way it sat
+# there on production before it moved -- at a developer's volume it drains regardless. The two
+# import queues likewise wait on each other.
 #
 # webhooks are deliberately left without a worker here: exports must not fire at a developer's
 # whim, and `rails dc:sync:trigger_webhooks` runs them synchronously when they are actually wanted
@@ -32,14 +32,10 @@ default: &default
       batch_size: 500
   workers:
     - queues: [default, mailers, cache_invalidation, content_maintenance, search_update]
-      threads: 3
-      processes: 1
-      polling_interval: 1
-    - queues: [importers]
       threads: 1
       processes: 1
       polling_interval: 1
-    - queues: [importers_short]
+    - queues: [importers, importers_short]
       threads: 1
       processes: 1
       polling_interval: 1
